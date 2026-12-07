@@ -8,6 +8,7 @@ import { webhookRouter } from "./routes/webhook";
 import { devRouter } from "./routes/dev";
 import { deliveryRouter } from "./routes/delivery";
 import { rateLimit } from "./lib/rate-limit";
+import { securityHeaders } from "./lib/security-headers";
 import { defaultFee, deliveryProblem, quoteDelivery } from "./services/delivery";
 import { searchStreet } from "./lib/street-search";
 
@@ -15,6 +16,8 @@ const app = express();
 
 // O Render fica na frente do servidor: isso faz o req.ip ser o IP real do cliente
 app.set("trust proxy", 1);
+app.disable("x-powered-by"); // não conta para quem pergunta que o servidor é Express
+app.use(securityHeaders);
 
 // Guarda o corpo exato do webhook: a assinatura da Meta é calculada sobre ele
 app.use(
