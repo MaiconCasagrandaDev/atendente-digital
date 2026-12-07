@@ -10,6 +10,13 @@ export const HANDOFF_MESSAGE =
 export const NOBODY_AVAILABLE_MESSAGE =
   "Nossos atendentes estão ocupados no momento. 😕\n\nPosso continuar te ajudando por aqui?";
 
+// Regra da Meta: mensagem livre só até 24 horas depois da última mensagem do cliente
+export const SERVICE_WINDOW_MS = 24 * 60 * 60_000;
+
+export function isInsideServiceWindow(lastCustomerMessageAt: Date | null, now = new Date()) {
+  return lastCustomerMessageAt !== null && now.getTime() - lastCustomerMessageAt.getTime() < SERVICE_WINDOW_MS;
+}
+
 type AttendanceState = {
   attendance: "BOT" | "WAITING" | "HUMAN";
   botResumesAt: Date | null;

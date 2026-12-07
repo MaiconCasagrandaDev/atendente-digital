@@ -36,8 +36,9 @@ export async function getRecentMessages(customerId: number, limit = 20) {
   return messages.reverse();
 }
 
-export async function saveOutgoingMessage(customerId: number, text: string, waMessageId: string) {
+// sentByHuman: escrita por um atendente no painel (o padrão é o robô)
+export async function saveOutgoingMessage(customerId: number, text: string, waMessageId: string, sentByHuman = false) {
   return prisma.message.create({
-    data: { customerId, direction: "OUTBOUND", waMessageId, text },
+    data: { customerId, direction: "OUTBOUND", waMessageId, text, sentByHuman },
   });
 }

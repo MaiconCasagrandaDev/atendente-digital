@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendanceAction, isHumanRequest } from "../src/lib/attendance";
+import { attendanceAction, isHumanRequest, isInsideServiceWindow } from "../src/lib/attendance";
 
 describe("attendanceAction", () => {
   const agora = new Date("2026-12-07T20:00:00-03:00");
@@ -40,5 +40,24 @@ describe("isHumanRequest", () => {
     "oi", "sim", "falar", "quero falar com um atendente sobre o pedido 12 que veio errado e frio",
   ])("recusa %j", (text) => {
     expect(isHumanRequest(text)).toBe(false);
+  });
+});
+
+describe("isInsideServiceWindow", () => {
+  const agora = new Date("2026-12-07T20:00:00-03:00");
+  const horasAtras = (h: number) => new Date(agora.getTime() - h * 60 * 60_000);
+
+  it("cliente escreveu há menos de 24 horas: pode responder", () => {
+    expect(isInsideServiceWindow(horasAtras(1), agora)).toBe(true);
+    expect(isInsideServiceWindow(horasAtras(23.9), agora)).toBe(true);
+  });
+
+  it("24 horas ou mais: a janela fechou", () => {
+    expect(isInsideServiceWindow(horasAtras(24), agora)).toBe(false);
+    expect(isInsideServiceWindow(horasAtras(48), agora)).toBe(false);
+  });
+
+  it("cliente que nunca escreveu: não pode", () => {
+    expect(isInsideServiceWindow(null, agora)).toBe(false);
   });
 });

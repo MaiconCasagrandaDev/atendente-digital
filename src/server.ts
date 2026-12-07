@@ -7,6 +7,7 @@ import { describeHours, isStoreOpen, validateStoreConfig } from "./lib/hours";
 import { webhookRouter } from "./routes/webhook";
 import { devRouter } from "./routes/dev";
 import { deliveryRouter } from "./routes/delivery";
+import { attendanceRouter } from "./routes/attendance";
 import { rateLimit } from "./lib/rate-limit";
 import { securityHeaders } from "./lib/security-headers";
 import { defaultFee, deliveryProblem, quoteDelivery } from "./services/delivery";
@@ -116,6 +117,7 @@ app.get("/health", (_req, res) => {
 app.use("/products", productsRouter);
 app.use("/orders", requireAdmin, ordersRouter);
 app.use("/delivery-zones", requireAdmin, deliveryRouter);
+app.use("/attendance", requireAdmin, attendanceRouter);
 app.use("/webhook", webhookRouter);
 
 // Rotas de teste e simulador: só existem fora do modo "live"
