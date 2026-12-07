@@ -199,7 +199,7 @@ A lógica fica nos **services**, separada das rotas. A IA usa as mesmas funçõe
 | POST | `/dev/chat` | Envia uma mensagem ao atendente e devolve a resposta (`{ session, text }`) |
 | GET | `/dev/history?session=` | Histórico da conversa daquela sessão do simulador |
 
-O simulador gera uma sessão aleatória no navegador, e o servidor transforma essa sessão num telefone fictício com um HMAC (`SIMULATOR_SECRET`). Assim, só quem começou a conversa consegue ler o histórico dela.
+O simulador gera uma sessão aleatória no navegador, e o servidor transforma essa sessão num telefone fictício com um HMAC (`SIMULATOR_SECRET`). Assim, só quem começou a conversa consegue ler o histórico dela. O `/dev/chat` tem limite de mensagens por IP e por sessão, para a cota grátis da IA não acabar.
 
 ## Regras de negócio
 

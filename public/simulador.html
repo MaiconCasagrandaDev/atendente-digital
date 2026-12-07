@@ -322,6 +322,13 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session: sessao, name: "Cliente da demonstração", text: texto }),
         });
+        if (resposta.status === 429) {
+          const dados = await resposta.json().catch(() => ({}));
+          mostrarDigitando(false);
+          adicionarAviso(dados.error || "Muitas mensagens seguidas. Espere alguns minutos.");
+          campo.focus();
+          return;
+        }
         if (!resposta.ok) throw new Error("Erro ao enviar");
         mostrarDigitando(false);
         // As respostas do bot já estão salvas: busca e mostra
