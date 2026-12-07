@@ -39,3 +39,38 @@ describe("rateLimit", () => {
     vi.useRealTimers();
   });
 });
+
+describe("rateLimit com chave", () => {
+  function callWithBody(limiter: ReturnType<typeof rateLimit>, ip: string, body: unknown) {
+    const req = { ip, body } as Request;
+    const res = {
+      statusCode: 200,
+      status(code: number) { this.statusCode = code; return this; },
+      json() { return this; },
+      setHeader() {},
+    } as unknown as Response & { statusCode: number };
+    const next = vi.fn();
+    limiter(req, res, next);
+    return next.mock.calls.length === 1;
+  }
+
+  const limiter = () =>
+    rateLimit({
+      windowMs: 60_000,
+      max: 1,
+      key: (req) => (typeof req.body?.session === "string" ? req.body.session : undefined),
+    });
+
+  it("conta pela chave, mesmo com o IP igual", () => {
+    const l = limiter();
+    expect(callWithBody(l, "1.1.1.1", { session: "a" })).toBe(true);
+    expect(callWithBody(l, "1.1.1.1", { session: "b" })).toBe(true);
+    expect(callWithBody(l, "9.9.9.9", { session: "a" })).toBe(false);
+  });
+
+  it("sem chave, deixa passar (outra camada valida)", () => {
+    const l = limiter();
+    expect(callWithBody(l, "1.1.1.1", {})).toBe(true);
+    expect(callWithBody(l, "1.1.1.1", {})).toBe(true);
+  });
+});
