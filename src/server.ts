@@ -15,7 +15,16 @@ const app = express();
 
 // O Render fica na frente do servidor: isso faz o req.ip ser o IP real do cliente
 app.set("trust proxy", 1);
-app.use(express.json());
+
+// Guarda o corpo exato do webhook: a assinatura da Meta é calculada sobre ele
+app.use(
+  express.json({
+    limit: "200kb",
+    verify: (req, _res, buf) => {
+      if (req.url?.startsWith("/webhook")) (req as typeof req & { rawBody?: Buffer }).rawBody = buf;
+    },
+  }),
+);
 
 // Fotos do cardápio, em public/imagens
 app.use("/imagens", express.static("public/imagens"));

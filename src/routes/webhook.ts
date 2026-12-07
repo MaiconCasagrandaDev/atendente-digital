@@ -2,6 +2,7 @@ import { Router } from "express";
 import { webhookSchema } from "../schemas/webhook";
 import { extractTextMessages } from "../services/whatsapp";
 import { handleIncomingMessage } from "../services/bot";
+import { isValidSignature } from "../lib/webhook-signature";
 
 export const webhookRouter = Router();
 
@@ -25,6 +26,22 @@ webhookRouter.get("/", (req, res) => {
 
 // POST /webhook: cada mensagem recebida chega aqui
 webhookRouter.post("/", async (req, res) => {
+  // Só aceita o que a Meta assinou. Sem o App Secret: no modo "live" recusa tudo;
+  // fora dele aceita, para dar para testar com curl (ex.: test/webhook-texto.json)
+  const appSecret = process.env.WHATSAPP_APP_SECRET;
+  if (appSecret) {
+    const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
+    if (!rawBody || !isValidSignature(rawBody, req.header("x-hub-signature-256"), appSecret)) {
+      console.warn("Webhook com assinatura inválida, recusado");
+      res.sendStatus(401);
+      return;
+    }
+  } else if (process.env.WHATSAPP_MODE === "live") {
+    console.error("WHATSAPP_APP_SECRET não configurada: webhook recusado no modo live");
+    res.sendStatus(503);
+    return;
+  }
+
   // Responde rápido: se demorar, a Meta reenvia o mesmo evento
   res.sendStatus(200);
 

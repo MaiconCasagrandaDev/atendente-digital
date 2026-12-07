@@ -144,6 +144,7 @@ A lógica fica nos **services**, separada das rotas. A IA usa as mesmas funçõe
 | `WHATSAPP_VERIFY_TOKEN` | Senha de verificação do webhook na Meta |
 | `WHATSAPP_TOKEN` | Token de acesso da WhatsApp Cloud API |
 | `WHATSAPP_PHONE_NUMBER_ID` | Id do número no painel da Meta |
+| `WHATSAPP_APP_SECRET` | App Secret da Meta: confere a assinatura de cada webhook (obrigatória no modo `live`) |
 | `WHATSAPP_DISPLAY_NUMBER` | Número da loja, usado nos links do cardápio no modo `live` |
 | `GRAPH_VERSION` | Versão da Graph API da Meta |
 | `SIMULATOR_SECRET` | Chave que liga as conversas do simulador ao navegador (só fora do modo `live`) |
