@@ -25,6 +25,8 @@ import {
 } from "./orders";
 import { confirmFromSummary, formatOrderSummary, lastMessageIsSummary } from "./summary";
 import { getRecentMessages } from "./messages";
+import { requestHuman } from "./attendance";
+import { HANDOFF_MESSAGE } from "../lib/attendance";
 
 // Desiste de uma chamada que passar de 30 segundos
 const ai = new GoogleGenAI({
@@ -159,7 +161,7 @@ Regras:
 - Depois do resumo, se o cliente confirmar ("sim", "pode mandar", "tá certo"), chame confirmar_pedido.
 - Se o cliente mudar alguma coisa depois do resumo (item, endereço, pagamento), faça a mudança e chame mostrar_resumo de novo.
 - Depois de confirmar, responda só com uma frase curta de agradecimento. O comprovante completo do pedido é enviado automaticamente pelo sistema, então não repita os itens nem o total.
-- Se o cliente pedir para falar com uma pessoa, ou se você não souber responder, diga que vai chamar um atendente.
+- Se o cliente pedir para falar com uma pessoa, fizer uma reclamação (pedido errado, atraso, problema com a entrega) ou pedir algo que você não sabe resolver, chame chamar_atendente. Nunca diga que vai chamar um atendente sem chamar a ferramenta.
 - Se a loja estiver fechada, avise com simpatia e diga o horário de funcionamento. Pode mostrar o cardápio e tirar dúvidas, mas não confirme pedidos.
 `.trim();
 
@@ -247,6 +249,11 @@ const functionDeclarations: FunctionDeclaration[] = [
     },
   },
   {
+    name: "chamar_atendente",
+    description:
+      "Passa a conversa para um atendente humano da loja. O sistema avisa o cliente e o robô para de responder até o atendente terminar.",
+  },
+  {
     name: "confirmar_pedido",
     description: "Confirma o pedido. Chame só depois que o cliente disser que o resumo está certo.",
   },
@@ -313,7 +320,7 @@ function describeCart(cart: CartLike) {
 }
 
 // O que aconteceu durante a resposta (ex.: pedido confirmado, resumo para enviar)
-type ReplyContext = { confirmedOrderId?: number; summaryText?: string };
+type ReplyContext = { customerId: number; confirmedOrderId?: number; summaryText?: string; handoff?: boolean };
 
 // Executa a ferramenta que a IA pediu, usando os services que já existem
 async function runTool(name: string, args: Record<string, unknown>, phone: string, context: ReplyContext) {
@@ -422,6 +429,13 @@ async function runTool(name: string, args: Record<string, unknown>, phone: strin
         return { ok: true };
       }
 
+      case "chamar_atendente": {
+        // Só a conversa deste cliente: a IA não consegue pausar a de outra pessoa
+        await requestHuman(context.customerId);
+        context.handoff = true;
+        return { ok: true };
+      }
+
       default:
         return { erro: `Ferramenta desconhecida: ${name}` };
     }
@@ -435,7 +449,7 @@ async function runTool(name: string, args: Record<string, unknown>, phone: strin
 }
 
 export async function generateReply(customerId: number, phone: string) {
-  const context: ReplyContext = {};
+  const context: ReplyContext = { customerId };
 
   // Histórico da conversa: cliente = "user", bot = "model"
   const history = await getRecentMessages(customerId);
@@ -525,6 +539,11 @@ export async function generateReply(customerId: number, phone: string) {
     }
 
     // Resumo oficial: vai exatamente como o código montou, sem chamar o Gemini de novo
+    // Atendente chamado: o aviso ao cliente é fixo, e o robô para por aqui
+    if (context.handoff) {
+      return { text: HANDOFF_MESSAGE, confirmedOrderId: context.confirmedOrderId };
+    }
+
     if (context.summaryText) {
       return { text: context.summaryText, confirmedOrderId: context.confirmedOrderId };
     }
