@@ -515,7 +515,9 @@ export async function generateReply(customerId: number, phone: string) {
     const parts: Part[] = [];
     for (const call of calls) {
       const toolResult = await runTool(call.name ?? "", call.args ?? {}, phone, context);
-      console.log(`[IA] ${call.name}`, call.args ?? {}, "->", JSON.stringify(toolResult));
+      // Só o nome e o resultado: os argumentos trazem endereço e outros dados do cliente
+      const erro = "erro" in toolResult ? ` (erro: ${toolResult.erro})` : "";
+      console.log(`[IA] ${call.name} -> ${erro ? "falhou" : "ok"}${erro}`);
       parts.push({ functionResponse: { id: call.id, name: call.name, response: toolResult } });
     }
 
