@@ -128,8 +128,11 @@ async function pickModelAndGenerate(params: GenerateParams) {
   throw lastError;
 }
 
+// Mesmo nome que aparece no cardápio e no painel (rota /store)
+const STORE_NAME = process.env.STORE_NAME || "Minha Loja";
+
 const SYSTEM_PROMPT = `
-Você é o atendente virtual da Lanchonete do Bairro, conversando pelo WhatsApp.
+Você é o atendente virtual da ${STORE_NAME}, conversando pelo WhatsApp.
 
 Regras:
 - Responda em português do Brasil, com mensagens curtas e simpáticas, como numa conversa de WhatsApp.

@@ -168,7 +168,7 @@
     <header>
       <div class="avatar">🍔</div>
       <div class="info">
-        <div class="nome">Lanchonete do Bairro</div>
+        <div class="nome" id="nome-loja">Lanchonete do Bairro</div>
         <div class="status" id="status">online</div>
       </div>
       <button id="nova" type="button">Nova conversa</button>
@@ -375,6 +375,7 @@
     fetch("/store")
       .then((r) => r.json())
       .then((loja) => {
+        if (loja.name) document.getElementById("nome-loja").textContent = loja.name;
         if (!loja.contactWhatsapp) return;
         const saudacao = loja.contactName ? `Olá, ${loja.contactName}!` : "Olá!";
         const texto = `${saudacao} Testei o Atendente Digital e quero um atendente assim no meu estabelecimento.`;
