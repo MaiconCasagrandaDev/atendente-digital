@@ -10,10 +10,13 @@ webhookRouter.get("/", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
+  const expected = process.env.WHATSAPP_VERIFY_TOKEN;
 
-  if (mode === "subscribe" && token === process.env.WHATSAPP_VERIFY_TOKEN) {
+  // Sem token configurado, ninguém passa (antes, "undefined === undefined" passava)
+  if (expected && mode === "subscribe" && token === expected && typeof challenge === "string") {
     console.log("Webhook verificado pela Meta");
-    res.status(200).send(challenge);
+    // Texto puro: o challenge volta como veio, e não pode virar HTML na página
+    res.status(200).type("text/plain").send(challenge);
     return;
   }
 
