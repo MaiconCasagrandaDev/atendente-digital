@@ -146,6 +146,7 @@ A lógica fica nos **services**, separada das rotas. A IA usa as mesmas funçõe
 | `WHATSAPP_PHONE_NUMBER_ID` | Id do número no painel da Meta |
 | `WHATSAPP_DISPLAY_NUMBER` | Número da loja, usado nos links do cardápio no modo `live` |
 | `GRAPH_VERSION` | Versão da Graph API da Meta |
+| `SIMULATOR_SECRET` | Chave que liga as conversas do simulador ao navegador (só fora do modo `live`) |
 
 ## Scripts
 
@@ -195,8 +196,10 @@ A lógica fica nos **services**, separada das rotas. A IA usa as mesmas funçõe
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/simulador` | Simulador de WhatsApp |
-| POST | `/dev/chat` | Envia uma mensagem ao atendente e devolve a resposta |
-| GET | `/dev/history?phone=` | Histórico da conversa de um telefone |
+| POST | `/dev/chat` | Envia uma mensagem ao atendente e devolve a resposta (`{ session, text }`) |
+| GET | `/dev/history?session=` | Histórico da conversa daquela sessão do simulador |
+
+O simulador gera uma sessão aleatória no navegador, e o servidor transforma essa sessão num telefone fictício com um HMAC (`SIMULATOR_SECRET`). Assim, só quem começou a conversa consegue ler o histórico dela.
 
 ## Regras de negócio
 

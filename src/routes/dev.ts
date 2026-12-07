@@ -7,22 +7,26 @@ import { prisma } from "../lib/prisma";
 import { handleIncomingMessage } from "../services/bot";
 import { getRecentMessages } from "../services/messages";
 import { quoteDelivery } from "../services/delivery";
+import { SESSION_PATTERN, simulatorPhone } from "../lib/simulator-session";
 
 export const devRouter = Router();
 
+const sessionSchema = z.string().regex(SESSION_PATTERN, "sessão inválida");
+
 const chatSchema = z.object({
-  phone: z.string().regex(/^\d{10,15}$/, "phone deve ter de 10 a 15 dígitos"),
+  session: sessionSchema,
   name: z.string().trim().min(1).optional(),
   text: z.string().trim().min(1, "text não pode ser vazio"),
 });
 
-// POST /dev/chat: simula uma mensagem do cliente e devolve a resposta do bot
+// POST /dev/chat: simula uma mensagem do cliente e devolve a resposta do bot.
+// O telefone vem da sessão, então ninguém fala em nome de outro cliente.
 devRouter.post("/chat", async (req, res) => {
-  const { phone, name, text } = validate(chatSchema, req.body);
+  const { session, name, text } = validate(chatSchema, req.body);
 
   const replies = await handleIncomingMessage({
     messageId: `dev.${randomUUID()}`,
-    phone,
+    phone: simulatorPhone(session),
     name,
     text,
   });
@@ -30,13 +34,13 @@ devRouter.post("/chat", async (req, res) => {
   res.json({ replies });
 });
 
-// GET /dev/history?phone=...&after=...: mensagens da conversa, para o simulador
+// GET /dev/history?session=...&after=...: mensagens da conversa, para o simulador
 // Sem "after", devolve as últimas 50; com "after", só as que vieram depois desse id
 devRouter.get("/history", async (req, res) => {
-  const phone = String(req.query.phone ?? "");
+  const session = validate(sessionSchema, req.query.session);
   const after = Number(req.query.after ?? 0);
 
-  const customer = await prisma.customer.findUnique({ where: { phone } });
+  const customer = await prisma.customer.findUnique({ where: { phone: simulatorPhone(session) } });
   if (!customer) {
     res.json([]);
     return;

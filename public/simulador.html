@@ -193,17 +193,20 @@
     const enviar = document.getElementById("enviar");
     const status = document.getElementById("status");
 
-    // Cada visitante ganha um telefone fictício, guardado no navegador
-    function novoTelefone() {
-      return "559900" + String(Math.floor(Math.random() * 1e7)).padStart(7, "0");
+    // Cada visitante ganha uma sessão aleatória, guardada no navegador.
+    // O servidor transforma a sessão num telefone fictício: só quem tem a sessão vê a conversa.
+    function novaSessao() {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
     }
 
-    let telefone;
+    let sessao;
     try {
-      telefone = localStorage.getItem("simulador-telefone") || novoTelefone();
-      localStorage.setItem("simulador-telefone", telefone);
+      sessao = localStorage.getItem("simulador-sessao") || novaSessao();
+      localStorage.setItem("simulador-sessao", sessao);
+      localStorage.removeItem("simulador-telefone"); // formato antigo
     } catch {
-      telefone = novoTelefone();
+      sessao = novaSessao();
     }
 
     let ultimoId = 0;      // id da última mensagem já mostrada
@@ -285,8 +288,9 @@
       buscando = true;
       try {
         const resposta = await fetch(
-          "/dev/history?phone=" + encodeURIComponent(telefone) + "&after=" + ultimoId,
+          "/dev/history?session=" + encodeURIComponent(sessao) + "&after=" + ultimoId,
         );
+        if (!resposta.ok) return;
         const novas = await resposta.json();
         for (const m of novas) {
           ultimoId = Math.max(ultimoId, m.id);
@@ -316,7 +320,7 @@
         const resposta = await fetch("/dev/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: telefone, name: "Cliente da demonstração", text: texto }),
+          body: JSON.stringify({ session: sessao, name: "Cliente da demonstração", text: texto }),
         });
         if (!resposta.ok) throw new Error("Erro ao enviar");
         mostrarDigitando(false);
@@ -330,8 +334,8 @@
     });
 
     document.getElementById("nova").addEventListener("click", () => {
-      telefone = novoTelefone();
-      try { localStorage.setItem("simulador-telefone", telefone); } catch {}
+      sessao = novaSessao();
+      try { localStorage.setItem("simulador-sessao", sessao); } catch {}
       ultimoId = 0;
       mensagens.innerHTML = "";
       adicionarAviso("Nova conversa iniciada.");
@@ -343,8 +347,8 @@
       adicionarAviso("Simulação do atendimento pelo WhatsApp. As respostas vêm do atendente com IA de verdade.");
 
       try {
-        const resposta = await fetch("/dev/history?phone=" + encodeURIComponent(telefone));
-        const historico = await resposta.json();
+        const resposta = await fetch("/dev/history?session=" + encodeURIComponent(sessao));
+        const historico = resposta.ok ? await resposta.json() : [];
         for (const m of historico) {
           ultimoId = Math.max(ultimoId, m.id);
           adicionarMensagem(m.text, m.direction === "INBOUND" ? "minha" : "bot", new Date(m.createdAt));
