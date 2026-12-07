@@ -211,8 +211,10 @@ export async function confirmOrder(orderId: number, data: ConfirmOrderInput) {
           _max: { dailyNumber: true },
         });
 
+        // "status: DRAFT" no where: se outra mensagem já confirmou este pedido
+        // enquanto esta rodava, o update não acha nada (P2025) em vez de confirmar de novo
         return tx.order.update({
-          where: { id: orderId },
+          where: { id: orderId, status: "DRAFT" },
           data: {
             status: "CONFIRMED",
             paymentMethod: data.paymentMethod,
@@ -226,6 +228,9 @@ export async function confirmOrder(orderId: number, data: ConfirmOrderInput) {
         });
       });
     } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        throw new AppError(409, "Este pedido já foi confirmado");
+      }
       const isConflict =
         error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
       if (!isConflict || attempt >= 3) throw error;
