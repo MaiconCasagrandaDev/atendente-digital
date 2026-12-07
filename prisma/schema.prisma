@@ -57,10 +57,21 @@ model Customer {
   address   String?  // último endereço usado
   orders    Order[]
   messages  Message[]
+  attendance   Attendance @default(BOT)
+  attendanceAt DateTime?  // quando entrou no estado atual (ordena a fila do painel)
+  botResumesAt DateTime?  // o robô volta sozinho depois disso, se ninguém responder
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([attendance])
   @@map("customers")
+}
+
+// Quem responde a conversa do cliente
+enum Attendance {
+  BOT     // o robô responde (normal)
+  WAITING // o cliente pediu um atendente: o robô fica quieto e o painel avisa
+  HUMAN   // um atendente assumiu a conversa
 }
 
 model Order {
@@ -113,6 +124,7 @@ model Message {
   direction   MessageDirection
   waMessageId String?          @unique // id da Meta (wamid); evita salvar repetido
   text        String
+  sentByHuman Boolean          @default(false) // resposta escrita por um atendente, não pela IA
   createdAt   DateTime         @default(now())
 
   @@index([customerId, createdAt])
