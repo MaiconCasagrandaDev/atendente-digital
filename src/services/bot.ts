@@ -5,6 +5,28 @@ import { formatOrderReceipt } from "./receipt";
 import { confirmFromSummary } from "./summary";
 import { isPlainConfirmation } from "../lib/confirmation";
 import { sendText, type IncomingMessage } from "./whatsapp";
+import { isPlainGreeting, welcomeMessage } from "../lib/greeting";
+import { describeHours, isStoreOpen } from "../lib/hours";
+import { prisma } from "../lib/prisma";
+
+// Endereço público sem barra no fim, para o link não sair com "//cardapio"
+const PUBLIC_URL = process.env.PUBLIC_URL?.replace(/\/+$/, "");
+
+// Uma conversa parada há mais que isso recomeça com as boas-vindas
+const CONVERSATION_GAP_MS = 2 * 60 * 60_000; // 2 horas
+
+// Teve alguma outra mensagem nesta conversa nas últimas 2 horas?
+async function hasRecentMessages(current: { id: number; customerId: number }) {
+  const recent = await prisma.message.findFirst({
+    where: {
+      customerId: current.customerId,
+      id: { not: current.id },
+      createdAt: { gt: new Date(Date.now() - CONVERSATION_GAP_MS) },
+    },
+    select: { id: true },
+  });
+  return recent !== null;
+}
 
 // Envia uma mensagem ao cliente e salva no histórico
 async function reply(customerId: number, phone: string, text: string) {
@@ -48,6 +70,18 @@ export async function handleIncomingMessage(message: IncomingMessage) {
         replies.push("Pedido confirmado! ✅", formatOrderReceipt(result.order));
       }
       // Se uma trava falhar (sem resumo, loja fechada...), segue para a IA normalmente
+    }
+
+    // Atalho: "oi" puro, começando a conversa, recebe as boas-vindas sem chamar a IA
+    if (replies.length === 0 && isPlainGreeting(message.text) && !(await hasRecentMessages(saved))) {
+      replies.push(
+        welcomeMessage({
+          storeName: process.env.STORE_NAME || "Minha Loja",
+          menuUrl: PUBLIC_URL ? `${PUBLIC_URL}/cardapio` : undefined,
+          open: isStoreOpen(),
+          hours: describeHours(),
+        }),
+      );
     }
 
     if (replies.length === 0) {
