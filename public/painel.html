@@ -960,11 +960,14 @@
         salvarChave(chave);
         mostrarPainel();
       } catch (erro) {
-        // 401 = chave errada; qualquer outra falha é do servidor ou da conexão
+        // 401 = chave errada; o servidor respondeu com um motivo (ex.: 429, IP bloqueado
+        // por tentativas erradas) = mostra o motivo; sem resposta = problema de conexão
         erroLogin.textContent =
           erro.message === "401"
             ? "Chave incorreta."
-            : "Não foi possível conectar ao servidor. Tente de novo. Se ele estava parado, pode levar até 1 minuto para acordar.";
+            : erro.dados?.error
+              ? erro.dados.error
+              : "Não foi possível conectar ao servidor. Tente de novo. Se ele estava parado, pode levar até 1 minuto para acordar.";
         erroLogin.hidden = false;
       }
     });
